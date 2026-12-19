@@ -1,16 +1,1568 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Par Perfeito de Natal 🎄 - Dinâmica Interativa</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Mountains of Christmas & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+    p
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
-    <link href="estilos.css" rel="stylesheet">
-    <title>ETEC AE</title>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        christmas: ['"Mountains of Christmas"', 'cursive'],
+                    },
+                    colors: {
+                        natal: {
+                            red: '#B91C1C',
+                            darkRed: '#7F1D1D',
+                            green: '#14532D',
+                            lightGreen: '#166534',
+                            gold: '#F59E0B',
+                            lightGold: '#FDE68A',
+                            snow: '#F8FAFC'
+                        }
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 2.5s infinite',
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-8px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at top right, #14532D 0%, #052e16 60%, #021c0d 100%);
+            min-height: 100vh;
+            color: #F8FAFC;
+            overflow-x: hidden;
+        }
+
+        /* Efeito de neve sutil no fundo */
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: rgba(255, 255, 255, 0.25);
+            user-select: none;
+            pointer-events: none;
+            z-index: 0;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(105vh) rotate(360deg);
+            }
+        }
+
+        /* Estilização do QR Code gerado */
+        #qrcode img, #qrcode canvas {
+            margin: 0 auto;
+            border-radius: 0.75rem;
+            border: 8px solid white;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(245, 158, 11, 0.5);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(245, 158, 11, 0.8);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .glass-card-red {
+            background: linear-gradient(135deg, rgba(185, 28, 28, 0.85) 0%, rgba(127, 29, 29, 0.9) 100%);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(253, 230, 138, 0.3);
+        }
+    </style>
 </head>
-<body>
-    <div id="lista"></div>
+<body class="relative antialiased selection:bg-amber-500 selection:text-white">
 
-    <script src="alunos.js"></script>
+    <!-- Container de Flocos de Neve -->
+    <div id="snow-container"></div>
+
+    <!-- Sistema de Notificação Toast / Modal Customizado (Sem alert/confirm) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal de Confirmação Customizado -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border-2 border-amber-400/50 rounded-2xl max-w-lg w-full p-6 shadow-2xl transform transition-all">
+            <div class="flex items-center gap-3 text-amber-400 mb-3">
+                <i id="modal-icon" class="fas fa-gift text-2xl"></i>
+                <h3 id="modal-title" class="text-xl font-bold text-white">Confirmação</h3>
+            </div>
+            <div id="modal-body" class="text-slate-200 text-base mb-6 leading-relaxed"></div>
+            <div class="flex justify-end gap-3">
+                <button id="modal-cancel" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-medium transition cursor-pointer">
+                    Cancelar
+                </button>
+                <button id="modal-confirm" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold shadow-lg transition cursor-pointer">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loader Global -->
+    <div id="app-loader" class="fixed inset-0 z-40 flex flex-col items-center justify-center bg-emerald-950">
+        <div class="text-6xl animate-bounce mb-4">🎄</div>
+        <h2 class="font-christmas text-4xl text-amber-400 tracking-wider">Preparando o Trenó...</h2>
+        <p class="text-emerald-200/70 text-sm mt-2">Conectando à festa em tempo real</p>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISÃO 1: TELA DA TV (HOST)                                            -->
+    <!-- ===================================================================== -->
+    <div id="host-view" class="hidden relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 min-h-screen flex flex-col">
+        
+        <!-- Cabeçalho TV -->
+        <header class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/15">
+            <div class="flex items-center gap-3">
+                <span class="text-4xl sm:text-5xl animate-float">🎅</span>
+                <div>
+                    <h1 class="font-christmas text-3xl sm:text-5xl text-amber-400 tracking-wide drop-shadow">
+                        Par Perfeito de Natal
+                    </h1>
+                    <p class="text-emerald-200 text-xs sm:text-sm font-medium">Dinâmica de Pares &amp; Eliminação</p>
+                </div>
+            </div>
+            
+            <div id="host-room-badge" class="hidden items-center gap-3 bg-black/30 px-4 py-2 rounded-2xl border border-amber-400/30">
+                <div class="text-right">
+                    <span class="block text-[10px] uppercase tracking-widest text-amber-300/80">Código da Sala</span>
+                    <span id="display-room-code" class="font-mono text-xl font-extrabold text-white tracking-widest">---</span>
+                </div>
+                <button onclick="resetGamePrompt()" title="Reiniciar / Novo Jogo" class="p-2.5 rounded-xl bg-red-600/80 hover:bg-red-500 text-white transition cursor-pointer">
+                    <i class="fas fa-rotate-right"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ETAPA 1 HOST: CONFIGURAÇÃO INICIAL -->
+        <main id="host-setup-section" class="hidden flex-1 py-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- Coluna Esquerda: Regras e Configuração -->
+                <div class="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-8 shadow-2xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider mb-4">
+                        <i class="fas fa-sliders"></i> Configuração da Dinâmica
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Vamos começar!</h2>
+                    <p class="text-emerald-100/80 text-sm mb-6">
+                        Cada participante receberá no celular uma metade de uma frase. Quando sorteados na TV, precisam encontrar sua dupla! O último par que sobrar vence.
+                    </p>
+
+                    <div class="space-y-5">
+                        <div>
+                            <label for="player-count-input" class="block text-sm font-bold text-amber-300 mb-2">
+                                Quantidade de Participantes (Número Par)
+                            </label>
+                            <div class="flex items-center gap-3">
+                                <button type="button" onclick="adjustPlayerCount(-2)" class="w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 text-xl font-bold flex items-center justify-center transition cursor-pointer">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <input type="number" id="player-count-input" value="8" min="4" max="40" step="2" 
+                                    class="flex-1 h-12 bg-black/40 border-2 border-amber-400/50 rounded-xl text-center text-2xl font-extrabold text-white focus:outline-none focus:border-amber-400">
+                                <button type="button" onclick="adjustPlayerCount(2)" class="w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 text-xl font-bold flex items-center justify-center transition cursor-pointer">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <p id="pair-info-text" class="text-xs text-emerald-300 mt-2 flex items-center gap-1.5">
+                                <i class="fas fa-check-circle"></i> Serão sorteados <strong>4 pares</strong> de frases distintas.
+                            </p>
+                        </div>
+
+                        <div class="pt-2">
+                            <button id="btn-create-room" onclick="createRoom()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-red-600 via-red-700 to-red-800 hover:from-red-500 hover:to-red-700 text-white font-extrabold text-lg shadow-xl shadow-red-950/50 border border-amber-300/40 flex items-center justify-center gap-3 transition transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer">
+                                <i class="fas fa-qrcode text-amber-300 text-xl"></i>
+                                <span>Criar Sala &amp; Gerar QR Code</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Editor de Pares de Frases -->
+                <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 shadow-2xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                <i class="fas fa-comments text-amber-400"></i> Banco de Pares de Frases
+                            </h3>
+                            <p class="text-xs text-emerald-200/75">O sistema sorteará automaticamente os pares necessários da lista abaixo.</p>
+                        </div>
+                        <span id="total-pairs-badge" class="px-3 py-1 rounded-full bg-emerald-800 text-emerald-200 text-xs font-bold border border-emerald-500/30">
+                            22 pares disponíveis
+                        </span>
+                    </div>
+
+                    <!-- Formulário para adicionar novo par -->
+                    <div class="bg-black/30 p-4 rounded-2xl border border-white/10 mb-4">
+                        <p class="text-xs font-bold text-amber-300 uppercase tracking-wider mb-2">Adicionar Novo Par Personalizado</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2.5">
+                            <input type="text" id="new-phrase-a" placeholder="Parte 1 (Ex: Eu sou o peru de Natal)" 
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-white/40 focus:outline-none focus:border-amber-400">
+                            <input type="text" id="new-phrase-b" placeholder="Parte 2 (Ex: Eu sou a farofa crocante)" 
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-white/40 focus:outline-none focus:border-amber-400">
+                        </div>
+                        <button type="button" onclick="addCustomPair()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-1.5">
+                            <i class="fas fa-plus"></i> Adicionar Par à Lista
+                        </button>
+                    </div>
+
+                    <!-- Lista rolável de pares -->
+                    <div id="pairs-list-container" class="max-h-80 overflow-y-auto space-y-2 pr-1">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ETAPA 2 HOST: LOBBY & QR CODE -->
+        <main id="host-lobby-section" class="hidden flex-1 py-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                
+                <!-- Card do QR Code -->
+                <div class="lg:col-span-5 glass-card-red rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
+                    <span class="inline-block px-3 py-1 rounded-full bg-amber-400 text-red-950 font-extrabold text-xs uppercase tracking-wider mb-3">
+                        Aponte a câmera do celular
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-4">Entre na Brincadeira!</h2>
+                    
+                    <div id="qrcode" class="my-4 flex justify-center"></div>
+                    
+                    <p class="text-sm text-amber-100/90 mb-4">
+                        Ou acesse o link abaixo no navegador do celular:
+                    </p>
+                    
+                    <div class="flex items-center gap-2 bg-black/40 p-2 rounded-xl border border-white/15">
+                        <input type="text" id="join-url-input" readonly class="w-full bg-transparent text-xs text-amber-200 font-mono focus:outline-none px-2">
+                        <button onclick="copyJoinLink()" class="shrink-0 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition cursor-pointer" title="Copiar Link">
+                            <i class="fas fa-copy"></i> Copiar
+                        </button>
+                    </div>
+                    <div class="mt-3">
+                        <a id="open-player-tab-link" href="#" target="_blank" class="inline-flex items-center gap-1.5 text-xs text-amber-300 hover:text-amber-200 underline">
+                            <i class="fas fa-external-link-alt"></i> Abrir visão do celular em nova aba (teste)
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Lista de Conectados -->
+                <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between min-h-[420px]">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                            <div>
+                                <h3 class="text-2xl font-extrabold text-white flex items-center gap-2">
+                                    <i class="fas fa-users text-amber-400"></i> Sala de Espera
+                                </h3>
+                                <p class="text-sm text-emerald-200/80">Aguardando todos os participantes entrarem...</p>
+                            </div>
+                            <div class="px-4 py-2 rounded-2xl bg-black/40 border border-amber-400/40 text-center">
+                                <span class="text-xs text-emerald-300 block">Conectados</span>
+                                <span id="lobby-counter" class="text-2xl font-black text-amber-400">0 / 8</span>
+                            </div>
+                        </div>
+
+                        <!-- Barra de Progresso -->
+                        <div class="w-full h-3 bg-black/40 rounded-full overflow-hidden mb-6 p-0.5 border border-white/10">
+                            <div id="lobby-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+
+                        <!-- Grid de Participantes -->
+                        <div id="lobby-players-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-64 overflow-y-auto pr-1">
+                            <!-- Cards preenchidos via JS -->
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-4 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <p id="lobby-status-msg" class="text-sm text-amber-200 font-medium">
+                            <i class="fas fa-hourglass-half animate-spin mr-1"></i> Aguardando participantes...
+                        </p>
+                        <button id="btn-start-game" disabled onclick="startGame()" 
+                            class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 disabled:from-slate-700 disabled:to-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed hover:from-emerald-400 hover:to-green-500 text-white font-extrabold text-lg shadow-xl transition transform hover:scale-105 cursor-pointer flex items-center justify-center gap-2">
+                            <i class="fas fa-play"></i> Iniciar Sorteio!
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ETAPA 3 HOST: DINÂMICA DE SORTEIO E ELIMINAÇÃO -->
+        <main id="host-game-section" class="hidden flex-1 py-6 flex flex-col gap-6">
+            
+            <!-- Painel Central de Sorteio / Destaque -->
+            <div class="glass-card-red rounded-3xl p-6 sm:p-10 text-center shadow-2xl relative overflow-hidden">
+                <div class="absolute top-3 right-4 text-xs font-bold uppercase tracking-widest text-amber-200/70 bg-black/25 px-3 py-1 rounded-full">
+                    Restam <span id="active-count-badge" class="text-amber-300 font-black">0</span> na rodada
+                </div>
+
+                <!-- Estado A: Pronto para Sortear -->
+                <div id="draw-idle-state" class="py-4">
+                    <div class="text-5xl mb-3">🎲</div>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-2">Quem será o próximo?</h2>
+                    <p class="text-amber-100/85 max-w-xl mx-auto mb-6 text-sm sm:text-base">
+                        Clique no botão abaixo para sortear um participante. Ele deverá ler sua frase secreta em voz alta para encontrar seu par!
+                    </p>
+                    <button id="btn-draw-next" onclick="drawNextParticipant()" 
+                        class="px-10 py-5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-red-950 font-black text-xl sm:text-2xl shadow-2xl shadow-black/40 transform transition hover:scale-105 active:scale-95 cursor-pointer inline-flex items-center gap-3">
+                        <i class="fas fa-dice"></i> Sortear Próximo Participante
+                    </button>
+                </div>
+
+                <!-- Estado B: Animação de Roleta -->
+                <div id="draw-rolling-state" class="hidden py-6">
+                    <p class="text-amber-300 uppercase tracking-widest text-xs font-bold mb-2 animate-pulse">Sorteando...</p>
+                    <div id="roulette-name" class="text-4xl sm:text-6xl font-black text-white tracking-tight py-4">
+                        ...
+                    </div>
+                </div>
+
+                <!-- Estado C: Participante Sorteado -->
+                <div id="draw-revealed-state" class="hidden py-2">
+                    <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400 text-red-950 font-black text-xs uppercase tracking-widest mb-3 shadow">
+                        <i class="fas fa-star"></i> Participante Sorteado!
+                    </span>
+                    
+                    <h2 id="drawn-player-name" class="text-4xl sm:text-6xl font-black text-white drop-shadow-lg my-2">
+                        Nome do Sorteado
+                    </h2>
+                    
+                    <div class="max-w-2xl mx-auto bg-black/35 border border-amber-300/30 rounded-2xl p-4 my-5">
+                        <p class="text-amber-200 font-semibold text-base sm:text-lg">
+                            📢 <span class="underline">O sorteado deve ler sua frase em voz alta!</span><br>
+                            <span class="text-white/90 text-sm sm:text-base font-normal">Quem tiver o complemento deve responder, dar um abraço e os dois saem da rodada!</span>
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-4 mt-4">
+                        <button onclick="promptConfirmPair()" 
+                            class="px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-extrabold text-lg shadow-xl transition transform hover:scale-105 cursor-pointer flex items-center gap-2">
+                            <i class="fas fa-heart"></i> Confirmar Par Encontrado (Eliminar Dupla)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Participantes Ativos na Rodada -->
+            <div class="glass-card rounded-3xl p-6">
+                <h3 class="text-lg font-bold text-amber-300 mb-4 flex items-center gap-2">
+                    <i class="fas fa-snowflake"></i> Participantes Ainda no Jogo
+                </h3>
+                <div id="active-players-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+
+            <!-- Pares Já Formados (Eliminados) -->
+            <div id="eliminated-section" class="hidden glass-card rounded-3xl p-6 border-emerald-500/20">
+                <h3 class="text-lg font-bold text-emerald-300 mb-4 flex items-center gap-2">
+                    <i class="fas fa-check-double"></i> Pares Já Formados &amp; Eliminados
+                </h3>
+                <div id="eliminated-pairs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+        </main>
+
+        <!-- ETAPA 4 HOST: GRANDES VENCEDORES -->
+        <main id="host-winner-section" class="hidden flex-1 py-8 flex flex-col items-center justify-center text-center">
+            <div class="glass-card-red rounded-3xl p-8 sm:p-12 max-w-4xl w-full shadow-2xl border-2 border-amber-400 relative">
+                <div class="text-6xl sm:text-7xl mb-4 animate-bounce">🏆🎄🏆</div>
+                <span class="px-4 py-1.5 rounded-full bg-amber-400 text-red-950 font-black text-xs sm:text-sm uppercase tracking-widest">
+                    Último Par Sobrevivente
+                </span>
+                <h2 class="font-christmas text-4xl sm:text-6xl text-amber-300 mt-3 mb-6 drop-shadow">
+                    Temos os Grandes Vencedores!
+                </h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 my-8">
+                    <div class="bg-black/40 border border-amber-400/50 rounded-2xl p-6">
+                        <div class="text-3xl mb-2">🎅</div>
+                        <h3 id="winner-1-name" class="text-2xl sm:text-3xl font-black text-white mb-2">Vencedor 1</h3>
+                        <p id="winner-1-phrase" class="text-amber-200 italic text-base sm:text-lg">"Frase 1"</p>
+                    </div>
+                    <div class="bg-black/40 border border-amber-400/50 rounded-2xl p-6">
+                        <div class="text-3xl mb-2">🤶</div>
+                        <h3 id="winner-2-name" class="text-2xl sm:text-3xl font-black text-white mb-2">Vencedor 2</h3>
+                        <p id="winner-2-phrase" class="text-amber-200 italic text-base sm:text-lg">"Frase 2"</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-4 mt-6">
+                    <button onclick="triggerConfettiBurst()" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold transition cursor-pointer flex items-center gap-2">
+                        <i class="fas fa-sparkles"></i> Mais Confetes!
+                    </button>
+                    <button onclick="resetGamePrompt()" class="px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold transition cursor-pointer flex items-center gap-2">
+                        <i class="fas fa-rotate-right"></i> Jogar Novamente
+                    </button>
+                </div>
+            </div>
+
+            <!-- Resumo de todos os pares da partida -->
+            <div class="glass-card rounded-3xl p-6 max-w-4xl w-full mt-8 text-left">
+                <h3 class="text-lg font-bold text-amber-300 mb-4">Resumo dos Pares da Rodada</h3>
+                <div id="winner-summary-pairs" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISÃO 2: TELA DO CELULAR (PARTICIPANTE)                               -->
+    <!-- ===================================================================== -->
+    <div id="player-view" class="hidden relative z-10 max-w-md mx-auto px-4 py-6 min-h-screen flex flex-col justify-between">
+        
+        <!-- Topo Mobile -->
+        <header class="text-center pt-2 pb-4">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-red-700/80 border border-amber-400/40 text-3xl shadow-lg mb-2">
+                🎄
+            </div>
+            <h1 class="font-christmas text-3xl text-amber-400 tracking-wide">Par Perfeito de Natal</h1>
+            <p class="text-xs text-emerald-200/80">Sala: <span id="player-room-display" class="font-mono font-bold text-white">---</span></p>
+        </header>
+
+        <!-- ETAPA 1 MOBILE: FORMULÁRIO DE ENTRADA -->
+        <main id="player-join-section" class="hidden my-auto">
+            <div class="glass-card rounded-3xl p-6 shadow-2xl">
+                <h2 class="text-xl font-extrabold text-white mb-1">Bem-vindo(a)!</h2>
+                <p class="text-sm text-emerald-100/80 mb-6">
+                    Digite seu nome ou apelido para receber sua frase secreta de Natal.
+                </p>
+
+                <form id="player-join-form" onsubmit="handlePlayerJoin(event)" class="space-y-4">
+                    <div>
+                        <label for="player-name-input" class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">
+                            Seu Nome
+                        </label>
+                        <input type="text" id="player-name-input" required maxlength="25" placeholder="Ex: João Silva" 
+                            class="w-full px-4 py-3.5 rounded-2xl bg-black/40 border-2 border-white/20 text-white text-lg font-semibold placeholder-white/40 focus:outline-none focus:border-amber-400">
+                    </div>
+
+                    <button type="submit" id="btn-player-submit" 
+                        class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-extrabold text-lg shadow-xl border border-amber-300/30 transition transform active:scale-95 cursor-pointer flex items-center justify-center gap-2">
+                        <span>Entrar na Brincadeira</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </form>
+            </div>
+        </main>
+
+        <!-- ETAPA 2 MOBILE: SALA CHEIA / ERRO -->
+        <main id="player-full-section" class="hidden my-auto">
+            <div class="glass-card-red rounded-3xl p-8 text-center shadow-2xl">
+                <div class="text-5xl mb-3">🛷</div>
+                <h2 class="text-2xl font-extrabold text-white mb-2">Ops! Sala Lotada ou Encerrada</h2>
+                <p id="player-error-msg" class="text-sm text-amber-100/90 leading-relaxed mb-6">
+                    Esta sala já atingiu o número máximo de participantes configurados pelo anfitrião.
+                </p>
+                <button onclick="location.reload()" class="px-6 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-bold transition cursor-pointer">
+                    Atualizar Página
+                </button>
+            </div>
+        </main>
+
+        <!-- ETAPA 3 MOBILE: CARTÃO COM A FRASE SECRETA -->
+        <main id="player-card-section" class="hidden my-auto space-y-5">
+            
+            <!-- Status Banner Dinâmico -->
+            <div id="player-status-banner" class="px-4 py-3 rounded-2xl bg-emerald-900/80 border border-emerald-400/30 text-center text-xs font-semibold text-emerald-200">
+                <i class="fas fa-tv mr-1.5 text-amber-400"></i> Acompanhe o sorteio na tela da TV!
+            </div>
+
+            <!-- Cartão Principal -->
+            <div class="glass-card-red rounded-3xl p-6 shadow-2xl border-2 border-amber-400/40 relative overflow-hidden">
+                <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-4">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-widest text-amber-300/80 block">Participante</span>
+                        <h2 id="card-player-name" class="text-xl font-extrabold text-white">Nome</h2>
+                    </div>
+                    <span class="text-2xl">🎁</span>
+                </div>
+
+                <div class="py-2">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-300">
+                            Sua Frase Secreta:
+                        </span>
+                        <button type="button" onclick="toggleSecretVisibility()" id="btn-toggle-secret" 
+                            class="px-3 py-1 rounded-lg bg-black/30 hover:bg-black/50 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                            <i id="eye-icon" class="fas fa-eye-slash"></i>
+                            <span id="eye-text">Ocultar</span>
+                        </button>
+                    </div>
+
+                    <!-- Caixa da Frase -->
+                    <div id="secret-phrase-box" class="bg-black/45 border border-amber-300/30 rounded-2xl p-5 min-h-[130px] flex items-center justify-center text-center transition-all">
+                        <p id="card-secret-phrase" class="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+                            "Carregando frase..."
+                        </p>
+                        <div id="card-secret-hidden" class="hidden flex-col items-center text-amber-200/70">
+                            <i class="fas fa-lock text-2xl mb-1"></i>
+                            <span class="text-xs font-medium">Frase oculta para ninguém espiar!</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-white/15 text-xs text-amber-100/85 space-y-1.5">
+                    <p><i class="fas fa-circle-info text-amber-400 mr-1"></i> <strong>Como funciona:</strong></p>
+                    <p>• Não mostre sua frase para ninguém!</p>
+                    <p>• Quando seu nome for sorteado na TV (ou você ouvir a frase que combina com a sua), fale sua frase em voz alta!</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Rodapé Mobile -->
+        <footer class="text-center py-4 text-[11px] text-emerald-200/50">
+            Feliz Natal! 🎅 Que comece a diversão.
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPT PRINCIPAL & FIREBASE FIRESTORE                                 -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ---------------------------------------------------------------------
+        // 1. INICIALIZAÇÃO DO FIREBASE (MANDATORY RULES)
+        // ---------------------------------------------------------------------
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'par-perfeito-natal-v1';
+        
+        // Configuração do Firebase inserida
+        const manualFirebaseConfig = {
+            apiKey: "AIzaSyCaB0vLOOvCjMim9Z-UfK4W2ryvD-15tH4",
+            authDomain: "etec24-3dc8c.firebaseapp.com",
+            databaseURL: "https://etec24-3dc8c-default-rtdb.firebaseio.com",
+            projectId: "etec24-3dc8c",
+            storageBucket: "etec24-3dc8c.firebasestorage.app",
+            messagingSenderId: "452717358267",
+            appId: "1:452717358267:web:76df1c741b160aec118d9e"
+        };
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : manualFirebaseConfig;
+
+        let app, auth, db;
+        let currentUser = null;
+
+        if (firebaseConfig) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } else {
+            console.error("Configuração do Firebase não encontrada.");
+        }
+
+        // ---------------------------------------------------------------------
+        // 2. BANCO DE PARES DE FRASES DE NATAL E COTIDIANO (22 PARES)
+        // ---------------------------------------------------------------------
+        const DEFAULT_PAIRS = [
+            { a: "Eu sou o café sem açúcar", b: "Eu sou o açúcar do seu café" },
+            { a: "Eu sou o panetone tradicional", b: "Eu sou as frutas cristalizadas" },
+            { a: "Eu sou o Papai Noel", b: "Eu sou o trenó cheio de presentes" },
+            { a: "Eu sou o arroz da ceia", b: "Eu sou a uva passa que aparece em tudo" },
+            { a: "Eu sou o peru de Natal", b: "Eu sou a farofa bem temperada" },
+            { a: "Eu sou o pisca-pisca embolado", b: "Eu sou a tomada que faz ele brilhar" },
+            { a: "Eu sou a rabanada quentinha", b: "Eu sou o açúcar com canela por cima" },
+            { a: "Eu sou o amigo oculto", b: "Eu sou o presente que você não esperava" },
+            { a: "Eu sou o queijo coalho na brasa", b: "Eu sou o melado de cana" },
+            { a: "Eu sou a árvore de Natal", b: "Eu sou a estrela lá no topo" },
+            { a: "Eu sou o pavê de chocolate", b: "Eu sou a piada do 'é pavê ou pacumê?'" },
+            { a: "Eu sou o queijo", b: "Eu sou a goiabada (Romeu e Julieta)" },
+            { a: "Eu sou o chinelo", b: "Eu sou a meia branca no Natal" },
+            { a: "Eu sou a música da Simone", b: "Eu sou o 'Então é Natal, e o que você fez?'" },
+            { a: "Eu sou o controle remoto", b: "Eu sou a pilha que vive sumindo" },
+            { a: "Eu sou o pão francês quentinho", b: "Eu sou a manteiga derretendo" },
+            { a: "Eu sou a rena do nariz vermelho", b: "Eu sou o gorro do Papai Noel" },
+            { a: "Eu sou o cuscuz", b: "Eu sou o ovo frito por cima" },
+            { a: "Eu sou o Wi-Fi da casa", b: "Eu sou a senha que ninguém lembra" },
+            { a: "Eu sou o champanhe gelado", b: "Eu sou a taça do brinde" },
+            { a: "Eu sou o brigadeiro de panela", b: "Eu sou a colher raspando o fundo" },
+            { a: "Eu sou o presente embrulhado", b: "Eu sou a fita durex impossível de achar a ponta" }
+        ];
+
+        // Estado Local
+        let customPairsList = [...DEFAULT_PAIRS];
+        let roomCode = null;
+        let isPlayerMode = false;
+        let roomUnsubscribe = null;
+        let currentRoomData = null;
+        let isSecretHidden = false;
+        let localPlayerId = null;
+
+        // Referência ao documento da sala no Firestore (Strict Path Rule 1)
+        function getRoomDocRef(code) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'natal_salas', code);
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. UTILITÁRIOS DE UI (TOASTS, MODAL, NEVE, CONFETES)
+        // ---------------------------------------------------------------------
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-900/95 border-amber-400 text-white',
+                success: 'bg-emerald-900/95 border-emerald-400 text-white',
+                error: 'bg-red-900/95 border-red-400 text-white'
+            };
+            const icons = {
+                info: 'fa-bell text-amber-400',
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-red-400'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl border shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-x-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i class="fas ${icons[type] || icons.info} text-lg shrink-0"></i>
+                <span class="text-sm font-medium leading-snug">${message}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function showModal({ title, htmlBody, confirmText = 'Confirmar', cancelText = 'Cancelar', icon = 'fa-gift', onConfirm }) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = htmlBody;
+            document.getElementById('modal-icon').className = `fas ${icon} text-2xl`;
+            
+            const btnConfirm = document.getElementById('modal-confirm');
+            const btnCancel = document.getElementById('modal-cancel');
+            
+            btnConfirm.textContent = confirmText;
+            btnCancel.textContent = cancelText;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                btnConfirm.onclick = null;
+                btnCancel.onclick = null;
+            };
+
+            btnCancel.onclick = cleanup;
+            btnConfirm.onclick = () => {
+                cleanup();
+                if (onConfirm) onConfirm();
+            };
+        }
+
+        function createSnowflakes() {
+            const container = document.getElementById('snow-container');
+            const flakes = ['❄', '❅', '❆', '•'];
+            for (let i = 0; i < 24; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+                flake.style.left = `${Math.random() * 100}vw`;
+                flake.style.fontSize = `${Math.random() * 14 + 10}px`;
+                flake.style.animationDuration = `${Math.random() * 10 + 8}s`;
+                flake.style.animationDelay = `${Math.random() * 5}s`;
+                container.appendChild(flake);
+            }
+        }
+
+        window.triggerConfettiBurst = function() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 120,
+                    spread: 80,
+                    origin: { y: 0.6 },
+                    colors: ['#EF4444', '#10B981', '#F59E0B', '#FFFFFF']
+                });
+            }
+        };
+
+        // ---------------------------------------------------------------------
+        // 4. INICIALIZAÇÃO DO APP E ROTEAMENTO POR URL
+        // ---------------------------------------------------------------------
+        async function initApp() {
+            createSnowflakes();
+
+            try {
+                // Regra 3: Autenticar antes de qualquer operação no Firestore
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+            } catch (err) {
+                console.error("Erro na autenticação:", err);
+                showToast("Erro ao conectar com o servidor. Recarregue a página.", "error");
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const urlSala = params.get('sala');
+            const urlModo = params.get('modo');
+
+            document.getElementById('app-loader').classList.add('hidden');
+
+            if (urlModo === 'jogador' && urlSala) {
+                // Modo Celular (Participante)
+                isPlayerMode = true;
+                roomCode = urlSala.toUpperCase();
+                initPlayerView();
+            } else {
+                // Modo TV (Host)
+                isPlayerMode = false;
+                if (urlSala) {
+                    roomCode = urlSala.toUpperCase();
+                    initHostView(true);
+                } else {
+                    initHostView(false);
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. LÓGICA DA TELA DA TV (HOST)
+        // ---------------------------------------------------------------------
+        function initHostView(hasExistingRoom) {
+            document.getElementById('host-view').classList.remove('hidden');
+            renderPairsEditor();
+
+            const countInput = document.getElementById('player-count-input');
+            countInput.addEventListener('input', updatePairCountInfo);
+
+            if (hasExistingRoom && roomCode) {
+                subscribeToRoomAsHost(roomCode);
+            } else {
+                document.getElementById('host-setup-section').classList.remove('hidden');
+            }
+        }
+
+        window.adjustPlayerCount = function(delta) {
+            const input = document.getElementById('player-count-input');
+            let val = parseInt(input.value, 10) || 4;
+            val += delta;
+            if (val < 4) val = 4;
+            if (val > 40) val = 40;
+            if (val % 2 !== 0) val += 1;
+            input.value = val;
+            updatePairCountInfo();
+        };
+
+        function updatePairCountInfo() {
+            const input = document.getElementById('player-count-input');
+            let val = parseInt(input.value, 10) || 4;
+            const info = document.getElementById('pair-info-text');
+            if (val % 2 !== 0 || val < 4) {
+                info.innerHTML = `<i class="fas fa-triangle-exclamation text-amber-400"></i> Digite um <strong>número par</strong> (mínimo 4).`;
+                info.className = "text-xs text-amber-300 mt-2 flex items-center gap-1.5";
+            } else {
+                info.innerHTML = `<i class="fas fa-check-circle"></i> Serão sorteados <strong>${val / 2} pares</strong> de frases distintas.`;
+                info.className = "text-xs text-emerald-300 mt-2 flex items-center gap-1.5";
+            }
+        }
+
+        function renderPairsEditor() {
+            const container = document.getElementById('pairs-list-container');
+            const badge = document.getElementById('total-pairs-badge');
+            badge.textContent = `${customPairsList.length} pares disponíveis`;
+
+            container.innerHTML = customPairsList.map((pair, idx) => `
+                <div class="flex items-center justify-between gap-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-3 transition">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 text-xs">
+                        <div class="bg-red-950/60 px-2.5 py-1.5 rounded-lg border border-red-400/20 text-amber-100">
+                            <span class="font-bold text-amber-400 mr-1">1:</span> ${escapeHtml(pair.a)}
+                        </div>
+                        <div class="bg-emerald-950/60 px-2.5 py-1.5 rounded-lg border border-emerald-400/20 text-emerald-100">
+                            <span class="font-bold text-emerald-400 mr-1">2:</span> ${escapeHtml(pair.b)}
+                        </div>
+                    </div>
+                    <button type="button" onclick="removePair(${idx})" title="Remover par" 
+                        class="text-white/40 hover:text-red-400 p-1.5 transition cursor-pointer">
+                        <i class="fas fa-trash-can"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        window.addCustomPair = function() {
+            const inputA = document.getElementById('new-phrase-a');
+            const inputB = document.getElementById('new-phrase-b');
+            const textA = inputA.value.trim();
+            const textB = inputB.value.trim();
+
+            if (!textA || !textB) {
+                showToast("Preencha as duas partes da frase para adicionar!", "error");
+                return;
+            }
+
+            customPairsList.unshift({ a: textA, b: textB });
+            inputA.value = '';
+            inputB.value = '';
+            renderPairsEditor();
+            showToast("Par de frases adicionado com sucesso!", "success");
+        };
+
+        window.removePair = function(index) {
+            if (customPairsList.length <= 2) {
+                showToast("Mantenha pelo menos 2 pares na lista!", "error");
+                return;
+            }
+            customPairsList.splice(index, 1);
+            renderPairsEditor();
+        };
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        window.createRoom = async function() {
+            if (!currentUser) {
+                showToast("Aguarde a conexão com o servidor...", "error");
+                return;
+            }
+
+            const countInput = document.getElementById('player-count-input');
+            const maxPlayers = parseInt(countInput.value, 10);
+
+            if (isNaN(maxPlayers) || maxPlayers < 4 || maxPlayers % 2 !== 0) {
+                showToast("A quantidade de participantes deve ser um número par (mínimo 4).", "error");
+                return;
+            }
+
+            const neededPairs = maxPlayers / 2;
+            if (customPairsList.length < neededPairs) {
+                showToast(`Você precisa de pelo menos ${neededPairs} pares de frases para ${maxPlayers} participantes.`, "error");
+                return;
+            }
+
+            const btn = document.getElementById('btn-create-room');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Criando Sala...`;
+
+            try {
+                // Seleciona aleatoriamente N/2 pares e cria o baralho embaralhado de cartas
+                const selectedPairs = shuffleArray(customPairsList).slice(0, neededPairs);
+                const deck = [];
+
+                selectedPairs.forEach((pair, idx) => {
+                    const pairId = `PAR_${idx + 1}`;
+                    deck.push({
+                        pairId: pairId,
+                        side: 'A',
+                        text: pair.a,
+                        partnerText: pair.b,
+                        assignedTo: null
+                    });
+                    deck.push({
+                        pairId: pairId,
+                        side: 'B',
+                        text: pair.b,
+                        partnerText: pair.a,
+                        assignedTo: null
+                    });
+                });
+
+                const shuffledDeck = shuffleArray(deck);
+                const newCode = generateRoomCode();
+
+                const roomData = {
+                    code: newCode,
+                    status: 'lobby', // 'lobby' | 'playing' | 'finished'
+                    maxPlayers: maxPlayers,
+                    deck: shuffledDeck,
+                    players: [],
+                    currentDrawnPlayerId: null,
+                    eliminatedPairs: [],
+                    createdAt: Date.now()
+                };
+
+                await setDoc(getRoomDocRef(newCode), roomData);
+
+                // Atualiza URL sem recarregar para preservar a sala caso a TV dê F5 (seguro para ambientes blob/iframe)
+                safePushState(`?sala=${newCode}`);
+
+                roomCode = newCode;
+                subscribeToRoomAsHost(newCode);
+                showToast(`Sala ${newCode} criada! Peça para escanearem o QR Code.`, "success");
+
+            } catch (err) {
+                console.error("Erro ao criar sala:", err);
+                showToast("Erro ao criar sala. Tente novamente.", "error");
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fas fa-qrcode text-amber-300 text-xl"></i> <span>Criar Sala &amp; Gerar QR Code</span>`;
+            }
+        };
+
+        function subscribeToRoomAsHost(code) {
+            if (roomUnsubscribe) roomUnsubscribe();
+
+            document.getElementById('host-room-badge').classList.remove('hidden');
+            document.getElementById('host-room-badge').classList.add('flex');
+            document.getElementById('display-room-code').textContent = code;
+
+            // Gera URL do participante e QR Code
+            const baseUrl = window.location.origin + window.location.pathname;
+            const joinUrl = `${baseUrl}?sala=${code}&modo=jogador`;
+            
+            document.getElementById('join-url-input').value = joinUrl;
+            document.getElementById('open-player-tab-link').href = joinUrl;
+
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
+                text: joinUrl,
+                width: 220,
+                height: 220,
+                colorDark: "#052e16",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            // Escuta em tempo real
+            roomUnsubscribe = onSnapshot(getRoomDocRef(code), (snapshot) => {
+                if (!snapshot.exists()) {
+                    showToast("Sala não encontrada ou foi reiniciada.", "error");
+                    safePushState(window.location.pathname);
+                    showHostSection('setup');
+                    return;
+                }
+
+                currentRoomData = snapshot.data();
+                renderHostState(currentRoomData);
+            }, (error) => {
+                console.error("Erro no listener da sala:", error);
+                showToast("Falha na sincronização em tempo real.", "error");
+            });
+        }
+
+        function showHostSection(sectionName) {
+            const sections = ['setup', 'lobby', 'game', 'winner'];
+            sections.forEach(s => {
+                const el = document.getElementById(`host-${s}-section`);
+                if (s === sectionName) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+
+        function renderHostState(room) {
+            if (room.status === 'lobby') {
+                showHostSection('lobby');
+                renderLobbyUI(room);
+            } else if (room.status === 'playing') {
+                showHostSection('game');
+                renderGameUI(room);
+            } else if (room.status === 'finished') {
+                showHostSection('winner');
+                renderWinnerUI(room);
+            }
+        }
+
+        function renderLobbyUI(room) {
+            const players = room.players || [];
+            const max = room.maxPlayers;
+            const count = players.length;
+
+            document.getElementById('lobby-counter').textContent = `${count} / ${max}`;
+            const pct = Math.min(100, Math.round((count / max) * 100));
+            document.getElementById('lobby-progress-bar').style.width = `${pct}%`;
+
+            const grid = document.getElementById('lobby-players-grid');
+            if (count === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-10 text-center text-emerald-200/50 border-2 border-dashed border-white/10 rounded-2xl">
+                        <i class="fas fa-mobile-screen-button text-3xl mb-2 block"></i>
+                        Nenhum participante entrou ainda...
+                    </div>
+                `;
+            } else {
+                grid.innerHTML = players.map(p => `
+                    <div class="bg-white/10 border border-amber-300/30 rounded-2xl p-3 flex items-center gap-2.5 shadow animate-fade-in">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-red-600 to-amber-500 flex items-center justify-center font-black text-white text-sm shrink-0">
+                            ${escapeHtml(p.name.charAt(0).toUpperCase())}
+                        </div>
+                        <span class="font-bold text-white text-sm truncate">${escapeHtml(p.name)}</span>
+                    </div>
+                `).join('');
+            }
+
+            const btnStart = document.getElementById('btn-start-game');
+            const statusMsg = document.getElementById('lobby-status-msg');
+
+            if (count >= max) {
+                btnStart.disabled = false;
+                statusMsg.innerHTML = `<i class="fas fa-circle-check text-emerald-400 mr-1"></i> <strong class="text-emerald-300">Todos conectados!</strong> Pronto para iniciar.`;
+            } else {
+                btnStart.disabled = true;
+                const faltam = max - count;
+                statusMsg.innerHTML = `<i class="fas fa-hourglass-half animate-spin mr-1 text-amber-400"></i> Faltam <strong>${faltam}</strong> ${faltam === 1 ? 'participante' : 'participantes'}...`;
+            }
+        }
+
+        window.copyJoinLink = function() {
+            const input = document.getElementById('join-url-input');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast("Link copiado para a área de transferência!", "success");
+            } catch (e) {
+                showToast("Não foi possível copiar automaticamente.", "error");
+            }
+        };
+
+        window.startGame = async function() {
+            if (!currentRoomData || currentRoomData.players.length < currentRoomData.maxPlayers) return;
+            try {
+                await updateDoc(getRoomDocRef(roomCode), {
+                    status: 'playing',
+                    currentDrawnPlayerId: null
+                });
+            } catch (err) {
+                console.error(err);
+                showToast("Erro ao iniciar o jogo.", "error");
+            }
+        };
+
+        function renderGameUI(room) {
+            const players = room.players || [];
+            const activePlayers = players.filter(p => !p.eliminated);
+            const eliminatedPairs = room.eliminatedPairs || [];
+
+            document.getElementById('active-count-badge').textContent = activePlayers.length;
+
+            // Renderiza cards dos ativos
+            const activeGrid = document.getElementById('active-players-grid');
+            activeGrid.innerHTML = activePlayers.map(p => {
+                const isDrawn = p.id === room.currentDrawnPlayerId;
+                return `
+                    <div class="rounded-2xl p-3.5 text-center border transition-all ${
+                        isDrawn 
+                        ? 'bg-amber-400 text-red-950 border-white scale-105 shadow-xl font-black ring-4 ring-amber-400/40' 
+                        : 'bg-white/10 text-white border-white/15 font-bold'
+                    }">
+                        <div class="text-xl mb-1">${isDrawn ? '🎤' : '🎄'}</div>
+                        <div class="text-sm sm:text-base truncate">${escapeHtml(p.name)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            // Renderiza pares já eliminados
+            const elimSection = document.getElementById('eliminated-section');
+            const elimGrid = document.getElementById('eliminated-pairs-grid');
+            if (eliminatedPairs.length > 0) {
+                elimSection.classList.remove('hidden');
+                elimGrid.innerHTML = eliminatedPairs.map((pair, idx) => `
+                    <div class="bg-black/35 border border-emerald-400/25 rounded-2xl p-4">
+                        <div class="flex items-center justify-between text-xs text-emerald-300 font-bold mb-2">
+                            <span><i class="fas fa-heart text-red-400 mr-1"></i> Dupla #${idx + 1}</span>
+                            <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300">Abraçados!</span>
+                        </div>
+                        <div class="text-sm font-extrabold text-white mb-1.5">
+                            ${escapeHtml(pair.player1Name)} &amp; ${escapeHtml(pair.player2Name)}
+                        </div>
+                        <div class="text-xs text-amber-200/90 space-y-1 italic bg-white/5 p-2.5 rounded-xl">
+                            <p>"${escapeHtml(pair.phrase1)}"</p>
+                            <p>"${escapeHtml(pair.phrase2)}"</p>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                elimSection.classList.add('hidden');
+            }
+
+            // Controla estado central (Idle vs Revealed)
+            const idleEl = document.getElementById('draw-idle-state');
+            const rollingEl = document.getElementById('draw-rolling-state');
+            const revealedEl = document.getElementById('draw-revealed-state');
+
+            rollingEl.classList.add('hidden');
+
+            if (room.currentDrawnPlayerId) {
+                const drawnPlayer = activePlayers.find(p => p.id === room.currentDrawnPlayerId);
+                if (drawnPlayer) {
+                    idleEl.classList.add('hidden');
+                    revealedEl.classList.remove('hidden');
+                    document.getElementById('drawn-player-name').textContent = drawnPlayer.name;
+                } else {
+                    idleEl.classList.remove('hidden');
+                    revealedEl.classList.add('hidden');
+                }
+            } else {
+                idleEl.classList.remove('hidden');
+                revealedEl.classList.add('hidden');
+            }
+        }
+
+        window.drawNextParticipant = function() {
+            if (!currentRoomData) return;
+            const activePlayers = currentRoomData.players.filter(p => !p.eliminated);
+            if (activePlayers.length <= 2) return;
+
+            const idleEl = document.getElementById('draw-idle-state');
+            const rollingEl = document.getElementById('draw-rolling-state');
+            const rouletteName = document.getElementById('roulette-name');
+
+            idleEl.classList.add('hidden');
+            rollingEl.classList.remove('hidden');
+
+            // Animação de suspense (roleta de nomes por 2.2 segundos)
+            let ticks = 0;
+            const maxTicks = 22;
+            const interval = setInterval(async () => {
+                const randomPreview = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+                rouletteName.textContent = randomPreview.name;
+                ticks++;
+
+                if (ticks >= maxTicks) {
+                    clearInterval(interval);
+                    const chosen = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+                    try {
+                        await updateDoc(getRoomDocRef(roomCode), {
+                            currentDrawnPlayerId: chosen.id
+                        });
+                    } catch (err) {
+                        console.error(err);
+                        showToast("Erro ao registrar sorteio.", "error");
+                    }
+                }
+            }, 95);
+        };
+
+        window.promptConfirmPair = function() {
+            if (!currentRoomData || !currentRoomData.currentDrawnPlayerId) return;
+
+            const players = currentRoomData.players;
+            const drawnPlayer = players.find(p => p.id === currentRoomData.currentDrawnPlayerId);
+            if (!drawnPlayer) return;
+
+            // Encontra internamente o parceiro que possui o mesmo pairId
+            const partnerPlayer = players.find(p => p.pairId === drawnPlayer.pairId && p.id !== drawnPlayer.id);
+
+            if (!partnerPlayer) {
+                showToast("Parceiro não encontrado!", "error");
+                return;
+            }
+
+            showModal({
+                title: "Confirmar Par Encontrado!",
+                icon: "fa-heart",
+                confirmText: "Sim, Eliminar Dupla!",
+                cancelText: "Ainda não",
+                htmlBody: `
+                    <p class="mb-3">Confirmar que <strong>${escapeHtml(drawnPlayer.name)}</strong> e <strong>${escapeHtml(partnerPlayer.name)}</strong> formaram o par e vão sair da rodada?</p>
+                    <div class="bg-black/40 border border-amber-400/30 rounded-xl p-3.5 text-sm space-y-2">
+                        <div>
+                            <span class="text-amber-400 font-bold">${escapeHtml(drawnPlayer.name)}:</span>
+                            <span class="italic text-white">"${escapeHtml(drawnPlayer.phrase)}"</span>
+                        </div>
+                        <div>
+                            <span class="text-emerald-400 font-bold">${escapeHtml(partnerPlayer.name)}:</span>
+                            <span class="italic text-white">"${escapeHtml(partnerPlayer.phrase)}"</span>
+                        </div>
+                    </div>
+                `,
+                onConfirm: () => eliminatePair(drawnPlayer, partnerPlayer)
+            });
+        };
+
+        async function eliminatePair(p1, p2) {
+            try {
+                const updatedPlayers = currentRoomData.players.map(p => {
+                    if (p.id === p1.id || p.id === p2.id) {
+                        return { ...p, eliminated: true };
+                    }
+                    return p;
+                });
+
+                const newEliminatedEntry = {
+                    pairId: p1.pairId,
+                    player1Name: p1.name,
+                    phrase1: p1.phrase,
+                    player2Name: p2.name,
+                    phrase2: p2.phrase
+                };
+
+                const updatedEliminated = [...(currentRoomData.eliminatedPairs || []), newEliminatedEntry];
+                const remainingActive = updatedPlayers.filter(p => !p.eliminated);
+
+                // Se restarem exatamente 2 pessoas, o jogo termina e elas vencem!
+                const isGameOver = remainingActive.length <= 2;
+
+                await updateDoc(getRoomDocRef(roomCode), {
+                    players: updatedPlayers,
+                    eliminatedPairs: updatedEliminated,
+                    currentDrawnPlayerId: null,
+                    status: isGameOver ? 'finished' : 'playing'
+                });
+
+                if (isGameOver) {
+                    triggerConfettiBurst();
+                } else {
+                    showToast(`Par formado: ${p1.name} e ${p2.name}!`, "success");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Erro ao eliminar dupla.", "error");
+            }
+        }
+
+        function renderWinnerUI(room) {
+            const players = room.players || [];
+            const winners = players.filter(p => !p.eliminated);
+
+            if (winners.length >= 2) {
+                document.getElementById('winner-1-name').textContent = winners[0].name;
+                document.getElementById('winner-1-phrase').textContent = `"${winners[0].phrase}"`;
+
+                document.getElementById('winner-2-name').textContent = winners[1].name;
+                document.getElementById('winner-2-phrase').textContent = `"${winners[1].phrase}"`;
+            }
+
+            const summaryGrid = document.getElementById('winner-summary-pairs');
+            const eliminated = room.eliminatedPairs || [];
+            summaryGrid.innerHTML = eliminated.map((pair, idx) => `
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3 text-xs">
+                    <div class="font-bold text-amber-300 mb-1">${idx + 1}º Par Eliminado: ${escapeHtml(pair.player1Name)} &amp; ${escapeHtml(pair.player2Name)}</div>
+                    <div class="text-white/75 italic">"${escapeHtml(pair.phrase1)}" / "${escapeHtml(pair.phrase2)}"</div>
+                </div>
+            `).join('');
+
+            triggerConfettiBurst();
+        }
+
+        window.resetGamePrompt = function() {
+            showModal({
+                title: "Reiniciar / Novo Jogo",
+                icon: "fa-rotate-right",
+                confirmText: "Sim, Novo Jogo",
+                cancelText: "Voltar",
+                htmlBody: `<p>Deseja encerrar a sala atual e voltar para a configuração de um novo jogo?</p>`,
+                onConfirm: () => {
+                    if (roomUnsubscribe) roomUnsubscribe();
+                    safePushState(window.location.pathname);
+                    roomCode = null;
+                    currentRoomData = null;
+                    document.getElementById('host-room-badge').classList.add('hidden');
+                    const btn = document.getElementById('btn-create-room');
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fas fa-qrcode text-amber-300 text-xl"></i> <span>Criar Sala &amp; Gerar QR Code</span>`;
+                    showHostSection('setup');
+                }
+            });
+        };
+
+        // ---------------------------------------------------------------------
+        // 6. LÓGICA DA TELA DO CELULAR (PARTICIPANTE)
+        // ---------------------------------------------------------------------
+        function initPlayerView() {
+            document.getElementById('player-view').classList.remove('hidden');
+            document.getElementById('player-room-display').textContent = roomCode;
+
+            // Verifica se o participante já entrou nesta sala anteriormente (persistência no celular)
+            const savedDataRaw = safeGetStorage(`natal_player_${roomCode}`);
+            if (savedDataRaw) {
+                try {
+                    const savedPlayer = JSON.parse(savedDataRaw);
+                    localPlayerId = savedPlayer.id;
+                    showPlayerCard(savedPlayer.name, savedPlayer.phrase);
+                    listenToRoomAsPlayer();
+                    return;
+                } catch (e) {
+                    console.warn("Dados salvos inválidos.");
+                }
+            }
+
+            // Verifica status da sala antes de exibir o formulário
+            listenToRoomAsPlayer(true);
+        }
+
+        function listenToRoomAsPlayer(checkBeforeJoin = false) {
+            if (roomUnsubscribe) roomUnsubscribe();
+
+            roomUnsubscribe = onSnapshot(getRoomDocRef(roomCode), (snapshot) => {
+                if (!snapshot.exists()) {
+                    showPlayerError("Esta sala não existe ou já foi encerrada pelo anfitrião.");
+                    return;
+                }
+
+                const room = snapshot.data();
+
+                // Se o jogador já está registrado
+                if (localPlayerId) {
+                    const me = (room.players || []).find(p => p.id === localPlayerId);
+                    if (me) {
+                        showPlayerCard(me.name, me.phrase);
+                        updatePlayerLiveStatus(room, me);
+                        return;
+                    }
+                }
+
+                // Se ainda não entrou
+                if (checkBeforeJoin) {
+                    if (room.status !== 'lobby') {
+                        showPlayerError("O sorteio desta sala já começou! Não é mais possível entrar.");
+                    } else if ((room.players || []).length >= room.maxPlayers) {
+                        showPlayerError("A sala já atingiu o limite máximo de participantes!");
+                    } else {
+                        document.getElementById('player-full-section').classList.add('hidden');
+                        document.getElementById('player-card-section').classList.add('hidden');
+                        document.getElementById('player-join-section').classList.remove('hidden');
+                    }
+                }
+            }, (err) => {
+                console.error(err);
+                showPlayerError("Erro ao conectar com a sala.");
+            });
+        }
+
+        window.handlePlayerJoin = async function(e) {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast("Conectando... tente novamente em 1 segundo.", "info");
+                return;
+            }
+
+            const nameInput = document.getElementById('player-name-input');
+            const playerName = nameInput.value.trim();
+            if (!playerName) return;
+
+            const btn = document.getElementById('btn-player-submit');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Entrando...`;
+
+            try {
+                const roomRef = getRoomDocRef(roomCode);
+                
+                // Usa transação para garantir que dois celulares não peguem a mesma carta simultaneamente
+                const assignedPlayer = await runTransaction(db, async (transaction) => {
+                    const roomDoc = await transaction.get(roomRef);
+                    if (!roomDoc.exists()) {
+                        throw new Error("Sala não encontrada.");
+                    }
+
+                    const data = roomDoc.data();
+                    if (data.status !== 'lobby') {
+                        throw new Error("O jogo já começou!");
+                    }
+
+                    const players = data.players || [];
+                    if (players.length >= data.maxPlayers) {
+                        throw new Error("A sala já está cheia!");
+                    }
+
+                    // Encontra a primeira carta disponível no baralho embaralhado
+                    const deck = data.deck || [];
+                    const freeCardIndex = deck.findIndex(c => !c.assignedTo);
+                    if (freeCardIndex === -1) {
+                        throw new Error("Não há mais frases disponíveis nesta sala.");
+                    }
+
+                    const newPlayerId = `P_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+                    const card = deck[freeCardIndex];
+
+                    deck[freeCardIndex] = {
+                        ...card,
+                        assignedTo: newPlayerId
+                    };
+
+                    const newPlayerObj = {
+                        id: newPlayerId,
+                        name: playerName,
+                        pairId: card.pairId,
+                        side: card.side,
+                        phrase: card.text,
+                        eliminated: false
+                    };
+
+                    players.push(newPlayerObj);
+
+                    transaction.update(roomRef, {
+                        deck: deck,
+                        players: players
+                    });
+
+                    return newPlayerObj;
+                });
+
+                localPlayerId = assignedPlayer.id;
+                safeSetStorage(`natal_player_${roomCode}`, JSON.stringify(assignedPlayer));
+                showPlayerCard(assignedPlayer.name, assignedPlayer.phrase);
+                showToast("Você entrou! Veja sua frase secreta.", "success");
+
+            } catch (err) {
+                console.error("Erro ao entrar na sala:", err);
+                showPlayerError(err.message || "Não foi possível entrar na sala.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Entrar na Brincadeira</span> <i class="fas fa-arrow-right"></i>`;
+            }
+        };
+
+        function showPlayerCard(name, phrase) {
+            document.getElementById('player-join-section').classList.add('hidden');
+            document.getElementById('player-full-section').classList.add('hidden');
+            document.getElementById('player-card-section').classList.remove('hidden');
+
+            document.getElementById('card-player-name').textContent = name;
+            document.getElementById('card-secret-phrase').textContent = `"${phrase}"`;
+        }
+
+        function showPlayerError(msg) {
+            document.getElementById('player-join-section').classList.add('hidden');
+            document.getElementById('player-card-section').classList.add('hidden');
+            document.getElementById('player-full-section').classList.remove('hidden');
+            document.getElementById('player-error-msg').textContent = msg;
+        }
+
+        function updatePlayerLiveStatus(room, me) {
+            const banner = document.getElementById('player-status-banner');
+            
+            if (room.status === 'finished' && !me.eliminated) {
+                banner.className = "px-4 py-3 rounded-2xl bg-amber-400 text-red-950 text-center text-sm font-black shadow-lg animate-bounce";
+                banner.innerHTML = `🏆 PARABÉNS! VOCÊ E SUA DUPLA VENCERAM! 🏆`;
+                triggerConfettiBurst();
+            } else if (me.eliminated) {
+                banner.className = "px-4 py-3 rounded-2xl bg-slate-800/90 border border-white/20 text-center text-xs font-semibold text-amber-200";
+                banner.innerHTML = `❤️ Você já encontrou seu par e saiu da rodada!`;
+            } else if (room.currentDrawnPlayerId === me.id) {
+                banner.className = "px-4 py-3 rounded-2xl bg-amber-500 text-red-950 text-center text-sm font-black animate-pulse";
+                banner.innerHTML = `🎤 VOCÊ FOI SORTEADO! LEIA SUA FRASE EM VOZ ALTA!`;
+            } else if (room.status === 'playing') {
+                banner.className = "px-4 py-3 rounded-2xl bg-emerald-900/90 border border-amber-400/40 text-center text-xs font-semibold text-amber-200";
+                banner.innerHTML = `🎲 Sorteio em andamento! Fique atento às frases na TV.`;
+            } else {
+                banner.className = "px-4 py-3 rounded-2xl bg-emerald-900/80 border border-emerald-400/30 text-center text-xs font-semibold text-emerald-200";
+                banner.innerHTML = `⏳ Aguardando todos entrarem para iniciar na TV...`;
+            }
+        }
+
+        window.toggleSecretVisibility = function() {
+            isSecretHidden = !isSecretHidden;
+            const phraseEl = document.getElementById('card-secret-phrase');
+            const hiddenEl = document.getElementById('card-secret-hidden');
+            const eyeIcon = document.getElementById('eye-icon');
+            const eyeText = document.getElementById('eye-text');
+
+            if (isSecretHidden) {
+                phraseEl.classList.add('hidden');
+                hiddenEl.classList.remove('hidden');
+                hiddenEl.classList.add('flex');
+                eyeIcon.className = 'fas fa-eye';
+                eyeText.textContent = 'Mostrar';
+            } else {
+                phraseEl.classList.remove('hidden');
+                hiddenEl.classList.add('hidden');
+                hiddenEl.classList.remove('flex');
+                eyeIcon.className = 'fas fa-eye-slash';
+                eyeText.textContent = 'Ocultar';
+            }
+        };
+
+        // Helpers de Storage seguros (com fallback em memória caso bloqueado em iframe)
+        const memoryFallbackStorage = {};
+        function safePushState(url) {
+            try {
+                if (window.location.protocol !== 'blob:') {
+                    window.history.pushState({ path: url }, '', url);
+                }
+            } catch (e) {
+                console.warn("history.pushState ignorado neste ambiente:", e.message);
+            }
+        }
+        function safeSetStorage(key, val) {
+            try {
+                window.localStorage.setItem(key, val);
+            } catch (e) {
+                memoryFallbackStorage[key] = val;
+            }
+        }
+        function safeGetStorage(key) {
+            try {
+                return window.localStorage.getItem(key) || memoryFallbackStorage[key] || null;
+            } catch (e) {
+                return memoryFallbackStorage[key] || null;
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Inicia o aplicativo
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
 </body>
 </html>
